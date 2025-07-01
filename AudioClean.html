@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AudioClean - Removedor de Ruído</title>
+    <style>
+        :root {
+            --primary: #2a3f54;
+            --secondary: #e74c3c;
+            --accent: #27ae60;
+            --light: #ecf0f1;
+            --dark: #1a252f;
+            --text: #2c3e50;
+            --text-light: #bdc3c7;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--light);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--accent);
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-size: 2.2rem;
+        }
+
+        .subtitle {
+            color: var(--secondary);
+            font-weight: 300;
+        }
+
+        .app-section {
+            margin-bottom: 30px;
+        }
+
+        .dropzone {
+            border: 3px dashed var(--text-light);
+            border-radius: 8px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+            background-color: rgba(236, 240, 241, 0.5);
+        }
+
+        .dropzone:hover {
+            border-color: var(--accent);
+            background-color: rgba(39, 174, 96, 0.1);
+        }
+
+        .dropzone.active {
+            border-color: var(--secondary);
+            background-color: rgba(231, 76, 60, 0.1);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:disabled {
+            background-color: var(--text-light);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-accent {
+            background-color: var(--accent);
+        }
+
+        .btn-danger {
+            background-color: var(--secondary);
+        }
+
+        .audio-controls {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .visualizer {
+            width: 100%;
+            height: 200px;
+            background-color: var(--dark);
+            border-radius: 5px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .slider-container {
+            margin: 20px 0;
+        }
+
+        .slider-container label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .slider {
+            width: 100%;
+            height: 10px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: var(--text-light);
+            outline: none;
+            border-radius: 5px;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            background: var(--secondary);
+            transform: scale(1.2);
+        }
+
+        .file-info {
+            background-color: rgba(42, 63, 84, 0.1);
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .file-info.show {
+            display: block;
+        }
+
+        .progress-container {
+            width: 100%;
+            background-color: #f1f1f1;
+            border-radius: 5px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .progress-container.show {
+            display: block;
+        }
+
+        .progress-bar {
+            height: 20px;
+            background-color: var(--accent);
+            border-radius: 5px;
+            width: 0%;
+            transition: width 0.3s;
+            text-align: center;
+            line-height: 20px;
+            color: white;
+        }
+
+        .comparison {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .comparison-item {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .comparison h3 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid var(--text-light);
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .btn {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AudioClean</h1>
+            <p class="subtitle">Remoção de ruído de áudio usando FFT</p>
+        </header>
+
+        <div class="app-section">
+            <div id="dropzone" class="dropzone">
+                <p>Arraste e solte seu arquivo de áudio aqui ou</p>
+                <button id="selectFileBtn" class="btn">Selecionar Arquivo</button>
+                <input type="file" id="fileInput" class="file-input" accept="audio/*">
+            </div>
+
+            <div id="fileInfo" class="file-info">
+                <p><strong>Arquivo:</strong> <span id="fileName"></span></p>
+                <p><strong>Tamanho:</strong> <span id="fileSize"></span></p>
+                <p><strong>Duração:</strong> <span id="fileDuration"></span></p>
+            </div>
+
+            <div class="audio-controls">
+                <button id="playOriginalBtn" class="btn" disabled>Ouvir Original</button>
+                <button id="playProcessedBtn" class="btn" disabled>Ouvir Processado</button>
+                <button id="processBtn" class="btn btn-accent" disabled>Processar Áudio</button>
+                <button id="downloadBtn" class="btn" disabled>Baixar Processado</button>
+                <button id="resetBtn" class="btn btn-danger" disabled>Limpar</button>
+            </div>
+
+            <div id="progressContainer" class="progress-container">
+                <div id="progressBar" class="progress-bar">0%</div>
+            </div>
+
+            <div class="slider-container">
+                <label for="noiseThreshold">Limiar de Ruído (dB): <span id="thresholdValue">-30</span></label>
+                <input type="range" id="noiseThreshold" class="slider" min="-60" max="-10" value="-30" step="1">
+            </div>
+
+            <div class="slider-container">
+                <label for="smoothingFactor">Suavização: <span id="smoothingValue">0.5</span></label>
+                <input type="range" id="smoothingFactor" class="slider" min="0" max="1" value="0.5" step="0.01">
+            </div>
+
+            <div class="visualizer">
+                <canvas id="waveformCanvas"></canvas>
+            </div>
+
+            <div class="comparison">
+                <div class="comparison-item">
+                    <h3>Original</h3>
+                    <div class="visualizer">
+                        <canvas id="originalSpectrum"></canvas>
+                    </div>
+                </div>
+                <div class="comparison-item">
+                    <h3>Processado</h3>
+                    <div class="visualizer">
+                        <canvas id="processedSpectrum"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>AudioClean &copy; 2023 | Processamento de áudio com FFT</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const dropzone = document.getElementById('dropzone');
+            const fileInput = document.getElementById('fileInput');
+            const selectFileBtn = document.getElementById('selectFileBtn');
+            const fileInfo = document.getElementById('fileInfo');
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+            const fileDuration = document.getElementById('fileDuration');
+            const playOriginalBtn = document.getElementById('playOriginalBtn');
+            const playProcessedBtn = document.getElementById('playProcessedBtn');
+            const processBtn = document.getElementById('processBtn');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            const noiseThreshold = document.getElementById('noiseThreshold');
+            const thresholdValue = document.getElementById('thresholdValue');
+            const smoothingFactor = document.getElementById('smoothingFactor');
+            const smoothingValue = document.getElementById('smoothingValue');
+            const waveformCanvas = document.getElementById('waveformCanvas');
+            const originalSpectrum = document.getElementById('originalSpectrum');
+            const processedSpectrum = document.getElementById('processedSpectrum');
+
+            let audioContext;
+            let audioBuffer = null;
+            let processedBuffer = null;
+            let originalAudioSource = null;
+            let processedAudioSource = null;
+            let isProcessing = false;
+            let analyserOriginal, analyserProcessed;
+            let dataArrayOriginal, dataArrayProcessed;
+            let animationId;
+
+            const waveformCtx = waveformCanvas.getContext('2d');
+            const originalCtx = originalSpectrum.getContext('2d');
+            const processedCtx = processedSpectrum.getContext('2d');
+
+            function resizeCanvas() {
+                const width = waveformCanvas.offsetWidth;
+                const height = waveformCanvas.offsetHeight;
+                
+                waveformCanvas.width = width;
+                waveformCanvas.height = height;
+                originalSpectrum.width = width;
+                originalSpectrum.height = height;
+                processedSpectrum.width = width;
+                processedSpectrum.height = height;
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            selectFileBtn.addEventListener('click', () => fileInput.click());
+            
+            fileInput.addEventListener('change', handleFileSelect);
+            
+            dropzone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzone.classList.add('active');
+            });
+            
+            dropzone.addEventListener('dragleave', () => {
+                dropzone.classList.remove('active');
+            });
+            
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('active');
+                if (e.dataTransfer.files.length) {
+                    fileInput.files = e.dataTransfer.files;
+                    handleFileSelect({ target: fileInput });
+                }
+            });
+            
+            playOriginalBtn.addEventListener('click', playOriginalAudio);
+            playProcessedBtn.addEventListener('click', playProcessedAudio);
+            processBtn.addEventListener('click', processAudio);
+            downloadBtn.addEventListener('click', downloadProcessedAudio);
+            resetBtn.addEventListener('click', resetApp);
+            
+            noiseThreshold.addEventListener('input', () => {
+                thresholdValue.textContent = noiseThreshold.value;
+            });
+            
+            smoothingFactor.addEventListener('input', () => {
+                smoothingValue.textContent = parseFloat(smoothingFactor.value).toFixed(2);
+            });
+
+            function handleFileSelect(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                if (!file.type.match('audio.*')) {
+                    alert('Por favor, selecione um arquivo de áudio.');
+                    return;
+                }
+
+                fileName.textContent = file.name;
+                fileSize.textContent = formatFileSize(file.size);
+                fileInfo.classList.add('show');
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const arrayBuffer = e.target.result;
+                    decodeAudioData(arrayBuffer);
+                };
+                reader.readAsArrayBuffer(file);
+            }
+
+            function decodeAudioData(arrayBuffer) {
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+
+                audioContext.decodeAudioData(arrayBuffer)
+                    .then(buffer => {
+                        audioBuffer = buffer;
+                        fileDuration.textContent = formatDuration(buffer.duration);
+                        enableButtons([playOriginalBtn, processBtn, resetBtn]);
+                        drawWaveform(buffer);
+                    })
+                    .catch(error => {
+                        console.error('Erro ao decodificar áudio:', error);
+                        alert('Erro ao carregar o arquivo de áudio.');
+                    });
+            }
+
+            function processAudio() {
+                if (!audioBuffer || isProcessing) return;
+                
+                isProcessing = true;
+                progressContainer.classList.add('show');
+                processBtn.disabled = true;
+                
+                setTimeout(() => {
+                    try {
+                        processedBuffer = audioContext.createBuffer(
+                            audioBuffer.numberOfChannels,
+                            audioBuffer.length,
+                            audioBuffer.sampleRate
+                        );
+                        
+                        const thresholdDb = parseFloat(noiseThreshold.value);
+                        const smoothing = parseFloat(smoothingFactor.value);
+                        
+                        for (let channel = 0; channel < audioBuffer.numberOfChannels; channel++) {
+                            const inputData = audioBuffer.getChannelData(channel);
+                            const outputData = processedBuffer.getChannelData(channel);
+                            
+                            const chunkSize = 2048;
+                            const overlap = 0.5;
+                            const hopSize = Math.floor(chunkSize * (1 - overlap));
+                            
+                            let position = 0;
+                            let totalChunks = Math.ceil((inputData.length - chunkSize) / hopSize) + 1;
+                            let chunksProcessed = 0;
+                            
+                            while (position + chunkSize <= inputData.length) {
+                                const chunk = inputData.slice(position, position + chunkSize);
+                                const windowedChunk = applyHannWindow(chunk);
+                                const processedChunk = processAudioChunk(windowedChunk, thresholdDb, smoothing);
+                                
+                                for (let i = 0; i < processedChunk.length; i++) {
+                                    const outputPos = position + i;
+                                    if (outputPos < outputData.length) {
+                                        const windowValue = 0.5 * (1 - Math.cos(2 * Math.PI * i / (chunkSize - 1)));
+                                        outputData[outputPos] += processedChunk[i] * windowValue;
+                                    }
+                                }
+                                
+                                position += hopSize;
+                                chunksProcessed++;
+                                
+                                const progress = (chunksProcessed / totalChunks) * 100;
+                                progressBar.style.width = `${progress}%`;
+                                progressBar.textContent = `${Math.round(progress)}%`;
+                            }
+                        }
+                        
+                        enableButtons([playProcessedBtn, downloadBtn]);
+                        drawWaveform(processedBuffer);
+                        isProcessing = false;
+                        processBtn.disabled = false;
+                        
+                        setupAnalysers();
+                        draw();
+                    } catch (error) {
+                        console.error('Erro no processamento:', error);
+                        alert('Ocorreu um erro durante o processamento.');
+                        isProcessing = false;
+                        processBtn.disabled = false;
+                        progressContainer.classList.remove('show');
+                    }
+                }, 100);
+            }
+
+            function processAudioChunk(chunk, thresholdDb, smoothing) {
+                const numBands = 32;
+                const bandMagnitudes = new Array(numBands).fill(0);
+                
+                for (let i = 0; i < chunk.length; i++) {
+                    const band = Math.floor((i / chunk.length) * numBands);
+                    bandMagnitudes[band] += Math.abs(chunk[i]);
+                }
+                
+                const maxMagnitude = Math.max(...bandMagnitudes);
+                if (maxMagnitude > 0) {
+                    for (let i = 0; i < bandMagnitudes.length; i++) {
+                        bandMagnitudes[i] /= maxMagnitude;
+                    }
+                }
+                
+                const thresholdLinear = Math.pow(10, thresholdDb / 20);
+                const smoothedMagnitudes = new Array(numBands).fill(0);
+                
+                for (let i = 0; i < bandMagnitudes.length; i++) {
+                    smoothedMagnitudes[i] = smoothing * (i > 0 ? smoothedMagnitudes[i-1] : 0) + (1 - smoothing) * bandMagnitudes[i];
+                    
+                    if (smoothedMagnitudes[i] < thresholdLinear) {
+                        smoothedMagnitudes[i] = 0;
+                    }
+                }
+                
+                const processedChunk = new Float32Array(chunk.length);
+                for (let i = 0; i < processedChunk.length; i++) {
+                    const band = Math.floor((i / chunk.length) * numBands);
+                    const scale = smoothedMagnitudes[band] / (bandMagnitudes[band] || 1);
+                    processedChunk[i] = chunk[i] * scale;
+                }
+                
+                return processedChunk;
+            }
+
+            function applyHannWindow(data) {
+                const windowed = new Float32Array(data.length);
+                for (let i = 0; i < data.length; i++) {
+                    const windowValue = 0.5 * (1 - Math.cos(2 * Math.PI * i / (data.length - 1)));
+                    windowed[i] = data[i] * windowValue;
+                }
+                return windowed;
+            }
+
+            function playOriginalAudio() {
+                stopAudio();
+                if (!audioBuffer) return;
+                
+                originalAudioSource = audioContext.createBufferSource();
+                originalAudioSource.buffer = audioBuffer;
+                
+                analyserOriginal = audioContext.createAnalyser();
+                analyserOriginal.fftSize = 256;
+                dataArrayOriginal = new Uint8Array(analyserOriginal.frequencyBinCount);
+                
+                originalAudioSource.connect(analyserOriginal);
+                analyserOriginal.connect(audioContext.destination);
+                
+                originalAudioSource.start();
+                originalAudioSource.onended = stopAudio;
+                
+                playOriginalBtn.textContent = "Parar";
+                playOriginalBtn.removeEventListener('click', playOriginalAudio);
+                playOriginalBtn.addEventListener('click', stopAudio);
+            }
+
+            function playProcessedAudio() {
+                stopAudio();
+                if (!processedBuffer) return;
+                
+                processedAudioSource = audioContext.createBufferSource();
+                processedAudioSource.buffer = processedBuffer;
+                
+                analyserProcessed = audioContext.createAnalyser();
+                analyserProcessed.fftSize = 256;
+                dataArrayProcessed = new Uint8Array(analyserProcessed.frequencyBinCount);
+                
+                processedAudioSource.connect(analyserProcessed);
+                analyserProcessed.connect(audioContext.destination);
+                
+                processedAudioSource.start();
+                processedAudioSource.onended = stopAudio;
+                
+                playProcessedBtn.textContent = "Parar";
+                playProcessedBtn.removeEventListener('click', playProcessedAudio);
+                playProcessedBtn.addEventListener('click', stopAudio);
+            }
+
+            function stopAudio() {
+                if (originalAudioSource) {
+                    originalAudioSource.stop();
+                    originalAudioSource = null;
+                }
+                
+                if (processedAudioSource) {
+                    processedAudioSource.stop();
+                    processedAudioSource = null;
+                }
+                
+                playOriginalBtn.textContent = "Ouvir Original";
+                playOriginalBtn.removeEventListener('click', stopAudio);
+                playOriginalBtn.addEventListener('click', playOriginalAudio);
+                
+                playProcessedBtn.textContent = "Ouvir Processado";
+                playProcessedBtn.removeEventListener('click', stopAudio);
+                playProcessedBtn.addEventListener('click', playProcessedAudio);
+            }
+
+            function drawWaveform(buffer) {
+                const width = waveformCanvas.width;
+                const height = waveformCanvas.height;
+                const channelData = buffer.getChannelData(0);
+                const step = Math.ceil(channelData.length / width);
+                const amp = height / 2;
+                
+                waveformCtx.clearRect(0, 0, width, height);
+                waveformCtx.fillStyle = 'rgba(42, 63, 84, 0.1)';
+                waveformCtx.strokeStyle = '#2a3f54';
+                waveformCtx.lineWidth = 2;
+                waveformCtx.beginPath();
+                
+                for (let i = 0; i < width; i++) {
+                    const min = 1.0;
+                    const max = -1.0;
+                    
+                    for (let j = 0; j < step; j++) {
+                        const datum = channelData[(i * step) + j];
+                        if (datum < min) min = datum;
+                        if (datum > max) max = datum;
+                    }
+                    
+                    const x = i;
+                    const yMin = (1 + min) * amp;
+                    const yMax = (1 + max) * amp;
+                    
+                    if (i === 0) {
+                        waveformCtx.moveTo(x, yMin);
+                    } else {
+                        waveformCtx.lineTo(x, yMin);
+                    }
+                    
+                    waveformCtx.lineTo(x, yMax);
+                }
+                
+                waveformCtx.stroke();
+            }
+
+            function setupAnalysers() {
+                if (!audioContext) return;
+                
+                if (!analyserOriginal && audioBuffer) {
+                    analyserOriginal = audioContext.createAnalyser();
+                    analyserOriginal.fftSize = 256;
+                    dataArrayOriginal = new Uint8Array(analyserOriginal.frequencyBinCount);
+                }
+                
+                if (!analyserProcessed && processedBuffer) {
+                    analyserProcessed = audioContext.createAnalyser();
+                    analyserProcessed.fftSize = 256;
+                    dataArrayProcessed = new Uint8Array(analyserProcessed.frequencyBinCount);
+                }
+            }
+
+            function draw() {
+                animationId = requestAnimationFrame(draw);
+                
+                const width = originalSpectrum.width;
+                const height = originalSpectrum.height;
+                
+                if (analyserOriginal) {
+                    analyserOriginal.getByteFrequencyData(dataArrayOriginal);
+                    originalCtx.clearRect(0, 0, width, height);
+                    
+                    const barWidth = width / dataArrayOriginal.length;
+                    for (let i = 0; i < dataArrayOriginal.length; i++) {
+                        const barHeight = (dataArrayOriginal[i] / 255) * height;
+                        const x = i * barWidth;
+                        
+                        originalCtx.fillStyle = `rgb(${Math.floor(255 - (i * 255 / dataArrayOriginal.length))}, 100, 50)`;
+                        originalCtx.fillRect(x, height - barHeight, barWidth, barHeight);
+                    }
+                }
+                
+                if (analyserProcessed) {
+                    analyserProcessed.getByteFrequencyData(dataArrayProcessed);
+                    processedCtx.clearRect(0, 0, width, height);
+                    
+                    const barWidth = width / dataArrayProcessed.length;
+                    for (let i = 0; i < dataArrayProcessed.length; i++) {
+                        const barHeight = (dataArrayProcessed[i] / 255) * height;
+                        const x = i * barWidth;
+                        
+                        processedCtx.fillStyle = `rgb(50, 100, ${Math.floor(i * 255 / dataArrayProcessed.length)})`;
+                        processedCtx.fillRect(x, height - barHeight, barWidth, barHeight);
+                    }
+                }
+            }
+
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            function formatDuration(seconds) {
+                const minutes = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${minutes}:${secs < 10 ? '0' : ''}${secs}`;
+            }
+
+            function enableButtons(buttons) {
+                buttons.forEach(btn => {
+                    btn.disabled = false;
+                });
+            }
+
+            function downloadProcessedAudio() {
+                if (!processedBuffer) return;
+                
+                const wavBuffer = audioBufferToWav(processedBuffer);
+                const blob = new Blob([wavBuffer], { type: 'audio/wav' });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = 'audio_processed.wav';
+                document.body.appendChild(a);
+                a.click();
+                
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                }, 100);
+            }
+
+            function audioBufferToWav(buffer) {
+                const numChannels = buffer.numberOfChannels;
+                const length = buffer.length;
+                const sampleRate = buffer.sampleRate;
+                const bytesPerSample = 2;
+                const blockAlign = numChannels * bytesPerSample;
+                
+                const bufferSize = 44 + (length * blockAlign);
+                const wavBuffer = new ArrayBuffer(bufferSize);
+                const view = new DataView(wavBuffer);
+                
+                writeString(view, 0, 'RIFF');
+                view.setUint32(4, 36 + (length * blockAlign), true);
+                writeString(view, 8, 'WAVE');
+                writeString(view, 12, 'fmt ');
+                view.setUint32(16, 16, true);
+                view.setUint16(20, 1, true);
+                view.setUint16(22, numChannels, true);
+                view.setUint32(24, sampleRate, true);
+                view.setUint32(28, sampleRate * blockAlign, true);
+                view.setUint16(32, blockAlign, true);
+                view.setUint16(34, bytesPerSample * 8, true);
+                writeString(view, 36, 'data');
+                view.setUint32(40, length * blockAlign, true);
+                
+                const offset = 44;
+                for (let i = 0; i < numChannels; i++) {
+                    const channelData = buffer.getChannelData(i);
+                    for (let j = 0; j < channelData.length; j++) {
+                        const sample = Math.max(-1, Math.min(1, channelData[j]));
+                        const value = sample < 0 ? sample * 32768 : sample * 32767;
+                        view.setInt16(offset + (j * blockAlign) + (i * bytesPerSample), value, true);
+                    }
+                }
+                
+                return wavBuffer;
+            }
+
+            function writeString(view, offset, string) {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            }
+
+            function resetApp() {
+                stopAudio();
+                cancelAnimationFrame(animationId);
+                
+                audioBuffer = null;
+                processedBuffer = null;
+                
+                waveformCtx.clearRect(0, 0, waveformCanvas.width, waveformCanvas.height);
+                originalCtx.clearRect(0, 0, originalSpectrum.width, originalSpectrum.height);
+                processedCtx.clearRect(0, 0, processedSpectrum.width, processedSpectrum.height);
+                
+                fileInfo.classList.remove('show');
+                progressContainer.classList.remove('show');
+                progressBar.style.width = '0%';
+                progressBar.textContent = '0%';
+                
+                playOriginalBtn.disabled = true;
+                playProcessedBtn.disabled = true;
+                processBtn.disabled = true;
+                downloadBtn.disabled = true;
+                resetBtn.disabled = true;
+                
+                playOriginalBtn.textContent = "Ouvir Original";
+                playOriginalBtn.removeEventListener('click', stopAudio);
+                playOriginalBtn.addEventListener('click', playOriginalAudio);
+                
+                playProcessedBtn.textContent = "Ouvir Processado";
+                playProcessedBtn.removeEventListener('click', stopAudio);
+                playProcessedBtn.addEventListener('click', playProcessedAudio);
+                
+                fileInput.value = '';
+            }
+        });
+    </script>
+</body>
+</html>
